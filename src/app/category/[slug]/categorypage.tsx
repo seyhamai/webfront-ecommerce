@@ -1,48 +1,121 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import type { ShopProduct } from "@/mocks/products";
+import type { Product, Category } from "@/types/catalog";
 
 import CategoryHeader from "@/components/category/CategoryHeader";
-import FilterSidebar from "@/components/category/FilterSidebar";
 import SortDropdown from "@/components/category/SortDropdown";
 import Pagination from "@/components/category/Pagination";
+import ProductCard from "@/components/products/ProductCard";
+import ButtonX from "@/components/ui/ButtonX";
+import SideDrawer from "@/components/ui/SideDrawer";
+import FilterDrawer from "@/components/category/FilterDrawer";
+import { RiEqualizerLine } from "react-icons/ri";
 
 type CategorySlug = "men" | "women" | "kids" | "accessories";
 
 interface Props {
   category: string;
   slug?: CategorySlug;
-  initialProducts: ShopProduct[];
+  categories?: Category[];
+  initialProducts: Product[];
+}
+
+// Find a category anywhere in the nested category tree.
+function findCategory(
+  categories: Category[],
+  slug: string,
+): Category | undefined {
+  for (const category of categories) {
+    if (category.slug === slug) {
+      return category;
+    }
+
+    const found = findCategory(category.children ?? [], slug);
+
+    if (found) {
+      return found;
+    }
+  }
+
+  return undefined;
+}
+
+// Get the selected category ID and all its child category IDs.
+function getCategoryIds(category: Category): number[] {
+  return [
+    category.id,
+    ...(category.children ?? []).flatMap((child) => getCategoryIds(child)),
+  ];
 }
 
 export default function CategoryContent({
   category,
   slug,
+  categories = [],
   initialProducts,
 }: Props) {
   const [maxPrice, setMaxPrice] = useState(100);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [saleOnly, setSaleOnly] = useState(false);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(
+    slug ? [slug] : [],
+  );
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const productsPerPage = 12;
   const [sort, setSort] = useState("recommended");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const productsPerPage = 9;
+  const selectedCategoryIds = useMemo(() => {
+    if (!slug) return [];
 
-  // Filter and sort products
+    const selectedCategory = findCategory(categories, slug);
+
+    return selectedCategory ? getCategoryIds(selectedCategory) : [];
+  }, [categories, slug]);
+
+  // Filter and sort products.
   const products = useMemo(() => {
-    const result = initialProducts.filter(
-      (product) =>
-        (!slug || product.category === slug) &&
+    const result = initialProducts.filter((product) => {
+      const productColors = (product.variants ?? [])
+        .map((variant) => variant.color?.name)
+        .filter((color): color is string => Boolean(color));
+
+      const productSizes = (product.variants ?? [])
+        .map((variant) => variant.size?.name)
+        .filter((size): size is string => Boolean(size));
+
+      const isOnSale =
+        product.originalPrice != null && product.originalPrice > product.price;
+
+      const matchesCategory =
+        selectedCategories.length === 0 ||
+        selectedCategories.some((selectedSlug) => {
+          const selectedCategory = findCategory(categories, selectedSlug);
+
+          // If category tree is available, include the selected category
+          // and all its child categories.
+          if (selectedCategory) {
+            const categoryIds = getCategoryIds(selectedCategory);
+
+            return categoryIds.includes(product.category?.id ?? -1);
+          }
+
+          // Fallback: match the product's own category slug.
+          return product.category?.slug === selectedSlug;
+        });
+
+      return (
+        matchesCategory &&
         product.price <= maxPrice &&
         (selectedColors.length === 0 ||
-          selectedColors.includes(product.color)) &&
+          selectedColors.some((color) => productColors.includes(color))) &&
         (selectedSizes.length === 0 ||
-          selectedSizes.some((size) => product.sizes.includes(size))) &&
-        (!saleOnly || product.sale === true),
-    );
+          selectedSizes.some((size) => productSizes.includes(size))) &&
+        (!saleOnly || isOnSale)
+      );
+    });
 
     if (sort === "price-low") {
       result.sort((a, b) => a.price - b.price);
@@ -53,7 +126,8 @@ export default function CategoryContent({
     return result;
   }, [
     initialProducts,
-    slug,
+    categories,
+    selectedCategories,
     maxPrice,
     selectedColors,
     selectedSizes,
@@ -61,7 +135,7 @@ export default function CategoryContent({
     sort,
   ]);
 
-  // Calculate pagination
+  // Pagination.
   const totalPages = Math.ceil(products.length / productsPerPage);
 
   const paginatedProducts = products.slice(
@@ -69,13 +143,14 @@ export default function CategoryContent({
     currentPage * productsPerPage,
   );
 
-  // Return to page 1 when filters or sorting change
+  // Reset to page 1 when filters change.
   useEffect(() => {
     setCurrentPage(1);
   }, [slug, maxPrice, selectedColors, selectedSizes, saleOnly, sort]);
 
-  // Reset all filters
+  // Reset all filters.
   function resetFilters() {
+    setSelectedCategories(slug ? [slug] : []);
     setMaxPrice(100);
     setSelectedColors([]);
     setSelectedSizes([]);
@@ -85,69 +160,33 @@ export default function CategoryContent({
   }
 
   return (
-    <main className="mx-auto max-w-[1440px] px-5 py-8 md:px-10 lg:px-20">
+    <main className="mx-auto max-w-[1440px] p-5 md:px-10 lg:px-20">
       <CategoryHeader category={category} />
 
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-[230px_minmax(0,1fr)]">
-        <FilterSidebar
-          slug={slug}
-          maxPrice={maxPrice}
-          setMaxPrice={setMaxPrice}
-          selectedColors={selectedColors}
-          setSelectedColors={setSelectedColors}
-          selectedSizes={selectedSizes}
-          setSelectedSizes={setSelectedSizes}
-          saleOnly={saleOnly}
-          setSaleOnly={setSaleOnly}
-          onReset={resetFilters}
-        />
-
+      <div className="grid grid-cols-1 gap-8">
         <section>
-          {/* Product count and sorting */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="w-full  mb-2 flex items-center justify-between gap-3">
             <p className="text-sm text-gray-500">
               Showing {paginatedProducts.length} of {products.length} products
             </p>
-
-            <SortDropdown value={sort} onChange={setSort} />
+            <div className="flex gap-1.5">
+              <ButtonX
+                variant="outline"
+                size="md"
+                onClick={() => setIsFilterOpen(true)}
+              >
+                <RiEqualizerLine size={18} />
+                Filter
+              </ButtonX>
+              <SortDropdown value={sort} onChange={setSort} />
+            </div>
           </div>
 
-          {/* Product grid and pagination */}
           {products.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 {paginatedProducts.map((product) => (
-                  <Link
-                    key={product.id}
-                    href={`/products/${product.public_id}`}
-                    className="group min-w-0"
-                  >
-                    <div className="relative mb-3 aspect-[6/4] overflow-hidden rounded-2xl bg-gray-100">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-
-                      {product.sale && (
-                        <span className="absolute left-2 top-2 rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-600">
-                          Sale
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="truncate font-semibold">{product.name}</h3>
-                    <div className="mt-1 flex flex-wrap gap-2">
-                      <span className="font-bold">${product.price}</span>
-
-                      {product.oldPrice && (
-                        <span className="text-sm text-gray-400 line-through">
-                          ${product.oldPrice}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
 
@@ -179,6 +218,31 @@ export default function CategoryContent({
             </div>
           )}
         </section>
+        <SideDrawer
+          open={isFilterOpen}
+          onClose={() => setIsFilterOpen(false)}
+          title="Filters"
+          side="right"
+          width="w-[90%] max-w-[430px]"
+        >
+          <FilterDrawer
+            products={initialProducts}
+            selectedCategories={selectedCategories}
+            maxPrice={maxPrice}
+            selectedColors={selectedColors}
+            selectedSizes={selectedSizes}
+            saleOnly={saleOnly}
+            onClose={() => setIsFilterOpen(false)}
+            onApply={(filters) => {
+              setSelectedCategories(filters.selectedCategories);
+              setMaxPrice(filters.maxPrice);
+              setSelectedColors(filters.selectedColors);
+              setSelectedSizes(filters.selectedSizes);
+              setSaleOnly(filters.saleOnly);
+              setCurrentPage(1);
+            }}
+          />
+        </SideDrawer>
       </div>
     </main>
   );

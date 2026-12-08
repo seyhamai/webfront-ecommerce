@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { FiCheck } from "react-icons/fi";
 
 import SideDrawer from "@/components/ui/SideDrawer";
 import { useCart } from "@/context/CartContext";
+import ItemCard from "./ItemCard";
 
 export default function AddToCartPreviewDrawer() {
   const { previewOpen, closePreview, lastAddedItem, updateQuantity, openCart } =
@@ -31,84 +31,35 @@ export default function AddToCartPreviewDrawer() {
           </p>
         </div>
 
-        <div className="flex gap-4 border-b border-gray-200 pb-1">
-          <div className="relative h-32 w-28 shrink-0 bg-gray-100">
-            {lastAddedItem.image && (
-              <img
-                src={lastAddedItem.image}
-                alt={lastAddedItem.name}
-                className="h-full w-full object-cover"
-              />
-            )}
-          </div>
-
-          <div className="flex flex-1 flex-col">
-            <h3 className="text-sm font-semibold text-black">
-              {lastAddedItem.name}
-            </h3>
-
-            <p className="mt-2 text-sm font-bold text-black">
-              ${lastAddedItem.price.toFixed(2)}
-            </p>
-
-            <div className="mt-3 space-y-2 text-xs text-gray-500">
-              <p>
-                Color:
-                <span className="text-black"> {lastAddedItem.color}</span>
-              </p>
-              <p>
-                Size:<span className="text-black"> {lastAddedItem.size}</span>
-              </p>
-
-              <div className="flex items-center gap-3">
-                <span>Quantity:</span>
-
-                <div className="flex items-center rounded-full bg-gray-100 h-8">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateQuantity(
-                        lastAddedItem.id,
-                        lastAddedItem.color,
-                        lastAddedItem.size,
-                        lastAddedItem.quantity - 1,
-                      )
-                    }
-                    disabled={lastAddedItem.quantity <= 1}
-                    className="px-3 py-1 disabled:opacity-30"
-                  >
-                    −
-                  </button>
-
-                  <span className="min-w-6 text-center text-black">
-                    {lastAddedItem.quantity}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateQuantity(
-                        lastAddedItem.id,
-                        lastAddedItem.color,
-                        lastAddedItem.size,
-                        lastAddedItem.quantity + 1,
-                      )
-                    }
-                    disabled={
-                      lastAddedItem.quantity >=
-                      (lastAddedItem.stock ?? Infinity)
-                    }
-                    className="px-3 py-1 disabled:opacity-30"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="flex-1 overflow-y-auto">
+          <ItemCard
+            image={lastAddedItem.image}
+            name={lastAddedItem.name}
+            price={lastAddedItem.price}
+            color={lastAddedItem.color}
+            size={lastAddedItem.size}
+            quantity={lastAddedItem.quantity}
+            stock={lastAddedItem.stock}
+            onDecrease={() =>
+              updateQuantity(
+                lastAddedItem.id,
+                lastAddedItem.color,
+                lastAddedItem.size,
+                lastAddedItem.quantity - 1,
+              )
+            }
+            onIncrease={() =>
+              updateQuantity(
+                lastAddedItem.id,
+                lastAddedItem.color,
+                lastAddedItem.size,
+                lastAddedItem.quantity + 1,
+              )
+            }
+          />
         </div>
 
-        <div className="mt-2 space-y-1 pt-1">
+        <div className="mt-4 space-y-2 pt-2">
           <button
             type="button"
             onClick={() => {
@@ -123,7 +74,7 @@ export default function AddToCartPreviewDrawer() {
           <Link
             href="/checkout"
             onClick={closePreview}
-            className="block w-full rounded-md text-center bg-black py-3.5 text-sm  font-semibold text-white transition hover:bg-gray-800"
+            className="block w-full rounded-md text-center bg-black py-3.5 text-sm font-semibold text-white transition hover:bg-gray-800"
           >
             Checkout
           </Link>

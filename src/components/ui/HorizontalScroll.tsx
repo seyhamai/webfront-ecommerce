@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { Children, useEffect, useRef, type ReactNode } from "react";
+import React, { useEffect, useRef, type ReactNode } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 
 type HorizontalScrollProps = {
@@ -22,41 +21,64 @@ export default function HorizontalScroll({
   onActiveIndexChange,
 }: HorizontalScrollProps) {
   const sliderRef = useRef<HTMLDivElement>(null);
+  const isScrollingRef = useRef(false);
+
+  // Synchronize scroll position when activeIndex changes externally (thumbnail click)
+  useEffect(() => {
+    const slider = sliderRef.current;
+    if (!slider) return;
+
+    const childrenArray = Array.from(slider.children) as HTMLElement[];
+    const targetItem = childrenArray[activeIndex];
+    if (!targetItem) return;
+
+    // Mark as programmatic scroll so handleScroll ignores intermediate events
+    isScrollingRef.current = true;
+
+    slider.scrollTo({
+      left: targetItem.offsetLeft,
+      behavior: "smooth",
+    });
+
+    // Reset lock after animation completes
+    const timer = setTimeout(() => {
+      isScrollingRef.current = false;
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [activeIndex]);
 
   const scrollToIndex = (index: number) => {
     const slider = sliderRef.current;
     if (!slider) return;
 
-    const maxIndex = slider.children.length - 1;
+    const childrenArray = Array.from(slider.children) as HTMLElement[];
+    const maxIndex = childrenArray.length - 1;
     const nextIndex = Math.max(0, Math.min(index, maxIndex));
+    const targetItem = childrenArray[nextIndex];
 
-    slider.scrollTo({
-      left: nextIndex * slider.clientWidth,
-      behavior: "smooth",
-    });
+    if (targetItem) {
+      isScrollingRef.current = true;
+      slider.scrollTo({
+        left: targetItem.offsetLeft,
+        behavior: "smooth",
+      });
+      onActiveIndexChange?.(nextIndex);
 
-    onActiveIndexChange?.(nextIndex);
+      setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 400);
+    }
   };
 
-  useEffect(() => {
-    const slider = sliderRef.current;
-    if (!slider) return;
-
-    const item = slider.children[activeIndex] as HTMLElement | undefined;
-    if (!item) return;
-
-    slider.scrollTo({
-      left: item.offsetLeft,
-      behavior: "smooth",
-    });
-  }, [activeIndex]);
-
   const handleScroll = () => {
+    // Ignore scroll events triggered by programmatic scrolling/thumbnails
+    if (isScrollingRef.current) return;
+
     const slider = sliderRef.current;
     if (!slider || !onActiveIndexChange) return;
 
     const sliderLeft = slider.getBoundingClientRect().left;
-
     let closestIndex = 0;
     let closestDistance = Infinity;
 
@@ -71,20 +93,23 @@ export default function HorizontalScroll({
       }
     });
 
-    // Only update when the active image actually changes
     if (closestIndex !== activeIndex) {
       onActiveIndexChange(closestIndex);
     }
   };
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative w-full overflow-hidden ${className}`}>
       <div
         ref={sliderRef}
         onScroll={handleScroll}
-        className={`flex snap-x snap-mandatory overflow-x-auto scroll-smooth scrollbar-width:none [&::-webkit-scrollbar]:hidden ${contentClassName}`}
+        className={`flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full ${contentClassName}`}
       >
-        {children}
+        {React.Children.map(children, (child, index) => (
+          <div key={index} className="w-full shrink-0 snap-start">
+            {child}
+          </div>
+        ))}
       </div>
 
       {showArrows && (
@@ -93,8 +118,8 @@ export default function HorizontalScroll({
             type="button"
             onClick={() => scrollToIndex(activeIndex - 1)}
             disabled={activeIndex <= 0}
-            aria-label="Previous image"
-            className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-black shadow-md disabled:opacity-30"
+            aria-label="Previous slide"
+            className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-black shadow-md disabled:opacity-30 cursor-pointer"
           >
             <FiChevronLeft />
           </button>
@@ -103,8 +128,8 @@ export default function HorizontalScroll({
             type="button"
             onClick={() => scrollToIndex(activeIndex + 1)}
             disabled={activeIndex >= React.Children.count(children) - 1}
-            aria-label="Next image"
-            className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-black shadow-md disabled:opacity-30"
+            aria-label="Next slide"
+            className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-black shadow-md disabled:opacity-30 cursor-pointer"
           >
             <FiChevronRight />
           </button>

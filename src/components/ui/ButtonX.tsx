@@ -31,7 +31,7 @@ export default function ButtonX({
     primary: "bg-black text-white hover:bg-gray-800",
     secondary: "bg-gray-100 text-black hover:bg-gray-200",
     outline: "border border-gray-300 bg-white text-black hover:border-black",
-    ghost: "bg-transparent text-black hover:bg-gray-100",
+    ghost: "bg-transparent text-black hover:bg-gray-50",
   };
 
   const sizes: Record<ButtonSize, string> = {

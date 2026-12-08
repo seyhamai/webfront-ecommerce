@@ -1,11 +1,11 @@
 import Link from "next/link";
-import type { ShopProduct } from "@/mocks/products";
+import type { Product } from "@/types/catalog";
 import ProductGrid from "@/components/products/ProductGrid";
 import ButtonX from "@/components/ui/ButtonX";
 
 type ProductSectionProps = {
   title: string;
-  products: ShopProduct[];
+  products: Product[];
   href?: string;
   imageRatio?: "3/4" | "2/3";
 };

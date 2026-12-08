@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import HorizontalScroll from "../ui/HorizontalScroll";
-
 interface ProductGalleryProps {
   name: string;
   images: string[];
@@ -42,7 +41,7 @@ export default function ProductGallery({ name, images }: ProductGalleryProps) {
       </HorizontalScroll>
 
       {/* Image thumbnails */}
-      <div className="order-2 flex h-100 shrink-0 gap-3 overflow-x-auto overflow-y-hidden pb-2 scrollbar-hide md:order-1 md:max-h-none md:w-20 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:pb-0 lg:w-24 lg:gap-4">
+      <div className="order-2 flex h-auto shrink-0 gap-3 overflow-x-auto overflow-y-hidden pb-2 scrollbar-hide sm:h-100 md:order-1 md:max-h-none md:w-20 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:pb-0 lg:w-24 lg:gap-4">
         {images.map((image, index) => (
           <button
             key={`${image}-${index}`}

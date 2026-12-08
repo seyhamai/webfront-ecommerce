@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getBanners } from "@/services/banner.service";
-import type { Banner } from "@/types/catalog";
+import { getBanners } from "@/services/slider.service";
+import type { Slider } from "@/types/slider";
 import ButtonX from "@/components/ui/ButtonX";
 import Link from "next/link";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 export default function HeroBanner() {
-  const [banners, setBanners] = useState<Banner[]>([]);
+  const [banners, setBanners] = useState<Slider[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,7 +47,7 @@ export default function HeroBanner() {
 
     const timer = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % banners.length);
-    }, 5000);
+    }, 10000);
 
     return () => window.clearInterval(timer);
   }, [banners.length]);
@@ -84,50 +84,40 @@ export default function HeroBanner() {
 
   return (
     <section className="relative overflow-hidden bg-[#f2f0f1]">
-      <div className="relative mx-auto max-w-[1440px]">
+      <div className="relative mx-auto max-w-[1240px]">
         {/* Background image: large screens only */}
         <div
           key={slide.id}
           className="absolute inset-0 hidden bg-cover bg-center bg-no-repeat md:block"
-          style={{ backgroundImage: `url("${slide.image}")` }}
+          style={{ backgroundImage: `url("${slide.image_url}")` }}
           role="img"
-          aria-label={slide.title}
+          aria-label={slide.title ?? "banner"}
         />
 
         {/* Gradient: large screens only */}
-        <div className="absolute inset-0 hidden bg-gradient-to-r from-[#f2f0f1] from-15% via-[#f2f0f1]/95 via-40% to-transparent to-80% md:block" />
+        {/* <div className="absolute inset-0 hidden bg-gradient-to-r from-[#f2f0f1] from-15% via-[#f2f0f1]/95 via-40% to-transparent to-80% md:block" /> */}
 
         {/* Text content */}
-        <div className="relative z-10 flex min-h-[570px] flex-col justify-center px-5 pt-6 pb-10 sm:px-8 sm:pt-3 md:min-h-[610px] md:w-[65%] md:justify-center md:px-10 md:py-12 lg:px-18">
-          <p className="mb-5 text-xs font-semibold tracking-widest text-gray-600">
+        <div className="relative z-10 flex flex-col items-start justify-start px-3 pt-5 pb-5 sm:px-15 sm:pt-10 md:min-h-[610px] md:justify-center md:px-10 md:pt-0 md:pb-16 lg:px-20">
+          <p className="mb-3 text-xs font-semibold tracking-widest text-gray-500 lg:text-white/80">
             {slide.subtitle}
           </p>
 
-          <h1 className="max-w-[620px] text-3xl font-black leading-[0.98] tracking-tight text-black sm:text-4xl lg:text-5xl xl:text-6xl">
+          <h1 className="max-w-[620px] text-3xl font-black leading-[0.98] tracking-tight text-black sm:text-4xl lg:text-5xl lg:text-white xl:text-6xl">
             {slide.title}
           </h1>
 
-          <p className="mt-6 max-w-[430px] text-sm leading-6 text-gray-600 sm:text-base">
-            {slide.description}
-          </p>
-
           <Link href="/products">
-            <ButtonX
-              variant="primary"
-              size="lg"
-              fullWidth
-              className="mt-7 md:w-fit md:min-w-[160px]"
-            >
-              {slide.buttonText}
+            <ButtonX variant="primary" size="lg" className="mt-5 min-w-[160px]">
+              {slide.link_url ?? "Shop Now"}
             </ButtonX>
           </Link>
 
-          {/* Image below button on small screens */}
-          <div className="mt-5 h-[280px] w-full overflow-hidden rounded-xl sm:h-[360px] md:hidden">
+          {/* Mobile image */}
+          <div className="mt-3 h-[220px] w-full overflow-hidden rounded-xl sm:h-[300px] md:hidden">
             <img
-              key={slide.id}
-              src={slide.image}
-              alt={slide.title}
+              src={slide.image_url ?? "/images/banner-placeholder.png"}
+              alt={slide.title ?? "banner"}
               className="h-full w-full object-cover object-center"
             />
           </div>
@@ -137,23 +127,23 @@ export default function HeroBanner() {
           <>
             {/* Arrows: hidden on mobile, visible from md */}
             <ButtonX
-              variant="secondary"
+              variant="ghost"
               iconOnly
               onClick={previousSlide}
               aria-label="Previous banner"
-              className="!hidden md:!inline-flex absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full"
+              className="!hidden md:!inline-flex absolute  left-2 top-1/2 z-20 -translate-y-1/2 rounded-full"
             >
-              <FiChevronLeft size={20} />
+              <FiChevronLeft size={30} />
             </ButtonX>
 
             <ButtonX
-              variant="secondary"
+              variant="ghost"
               iconOnly
               onClick={nextSlide}
               aria-label="Next banner"
-              className="hidden! md:inline-flex! absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full"
+              className="hidden! md:inline-flex! absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full "
             >
-              <FiChevronRight size={20} />
+              <FiChevronRight size={30} />
             </ButtonX>
 
             {/* Dots: hidden on mobile, visible from md */}

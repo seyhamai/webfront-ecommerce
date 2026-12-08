@@ -4,24 +4,45 @@ import { notFound } from "next/navigation";
 import ProductGallery from "@/components/products/ProductGallery";
 import ProductInfo from "@/components/products/ProductInfo";
 import ProductReviews from "@/components/products/ReviewCard";
-import RelatedProducts from "@/components/products/RelatedProducts";
 import { getProducts } from "@/services/product.service";
 
 interface ProductPageProps {
-  params: Promise<{ publicId: string }>;
+  params: Promise<{ slug: string }>;
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
-  const { publicId } = await params;
+  const { slug } = await params;
 
   const products = await getProducts();
-  const product = products.find((item) => item.public_id === publicId);
+
+  const product = products.find(
+    (item) => item.slug === slug || String(item.id) === slug,
+  );
 
   if (!product) {
     notFound();
   }
 
-  const productImages = product.images;
+  // Get product image URLs
+  const productImages = product.images?.map((image) => image.url) ?? [];
+
+  // Get unique colors from product variants
+  const colors = [
+    ...new Map(
+      (product.variants ?? [])
+        .filter((variant) => variant.color)
+        .map((variant) => [variant.color!.id, variant.color!.name]),
+    ).values(),
+  ];
+
+  // Get unique sizes from product variants
+  const sizes = [
+    ...new Map(
+      (product.variants ?? [])
+        .filter((variant) => variant.size)
+        .map((variant) => [variant.size!.id, variant.size!.name]),
+    ).values(),
+  ];
 
   return (
     <main className="mx-auto max-w-[1440px] px-5 py-6 md:px-10 lg:px-20">
@@ -44,21 +65,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
           id={product.id}
           name={product.name}
           price={product.price}
-          oldPrice={product.oldPrice}
-          color={product.color}
-          sizes={product.sizes}
-          variants={product.variants}
-          image={productImages[0] ?? "/images/placeholder.png"}
+          oldPrice={product.originalPrice}
+          color={colors.join(", ")}
+          sizes={sizes}
+          variants={product.variants ?? []}
+          image={productImages[0] ?? product.image}
           stock={product.stock}
         />
       </div>
 
       <ProductReviews description={product.description} />
 
-      {/* <RelatedProducts
-        currentProductId={product.id}
-        category={product.category}
-      /> */}
+      {/* Related products can be added here later */}
     </main>
   );
 }

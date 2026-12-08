@@ -60,6 +60,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [isInitialized, setIsInitialized] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [activeDrawerTab, setActiveDrawerTab] = useState<DrawerTab>("cart");
   const [lastAddedItem, setLastAddedItem] = useState<CartItem | null>(null);
@@ -83,22 +84,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // Load cart
   useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem("sstore-cart");
+    const savedCart = localStorage.getItem("cart");
 
-      if (savedCart) {
-        const parsedCart = JSON.parse(savedCart);
-
-        if (Array.isArray(parsedCart)) {
-          setCartItems(parsedCart);
-        }
-      }
-    } catch (error) {
-      console.error("Could not load cart:", error);
-    } finally {
-      setIsLoaded(true);
+    if (savedCart) {
+      setCartItems(JSON.parse(savedCart));
     }
+
+    setIsInitialized(true);
   }, []);
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    localStorage.setItem("cart", JSON.stringify(cartItems));
+  }, [cartItems, isInitialized]);
 
   // Save cart
   useEffect(() => {

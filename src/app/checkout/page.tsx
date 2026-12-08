@@ -8,9 +8,18 @@ import {
   getCheckoutProfile,
   type CheckoutProfile,
 } from "@/services/checkout.service";
+import ItemCard from "@/components/cart/ItemCard";
+import Empty from "@/components/ui/Empty";
+import type { ProductVariant, Product } from "@/types/catalog";
 
 export default function CheckoutPage() {
-  const { cartItems, subtotal, updateQuantity, removeFromCart } = useCart();
+  const {
+    cartItems,
+    subtotal,
+    updateQuantity,
+    removeFromCart,
+    changeCartVariant,
+  } = useCart(); // Removed shipping and total from here
 
   const [profile, setProfile] = useState<CheckoutProfile | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("cash");
@@ -20,6 +29,27 @@ export default function CheckoutPage() {
   useEffect(() => {
     getCheckoutProfile().then(setProfile);
   }, []);
+
+  const getColors = (variants: ProductVariant[] = []) => [
+    ...new Set(
+      variants
+        .filter((variant) => variant.color)
+        .map((variant) => variant.color!.name),
+    ),
+  ];
+
+  const getSizes = (variants: ProductVariant[] = [], color: string) => [
+    ...new Set(
+      variants
+        .filter(
+          (variant) =>
+            variant.color?.name === color &&
+            variant.size &&
+            variant.stock_quantity > 0,
+        )
+        .map((variant) => variant.size!.name),
+    ),
+  ];
 
   const shipping =
     deliveryMethod === "express"
@@ -35,7 +65,6 @@ export default function CheckoutPage() {
 
     if (cartItems.length === 0 || !profile) return;
 
-    // Demo only. Connect this to your order API later.
     setIsSubmitted(true);
   };
 
@@ -217,108 +246,89 @@ export default function CheckoutPage() {
         </div>
 
         {/* Order Summary */}
-
-        <aside className="h-fit rounded-2xl border border-gray-200 p-5 md:p-7">
+        <aside className="h-fit rounded-2xl border border-gray-200 p-3 md:p-5">
           <h2 className="text-xl font-bold">Order Summary</h2>
 
-          <div className="mt-5 space-y-5">
-            {cartItems.map((item) => (
-              <div
-                key={`${item.id}-${item.size}-${item.color}`}
-                className="flex gap-3 border-b border-gray-100 pb-5 text-sm"
-              >
-                {/* Product Image */}
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                  {item.image && (
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      sizes="80px"
-                      className="object-cover"
-                    />
-                  )}
-                </div>
+          {cartItems.length === 0 ? (
+            <Empty message="Your cart is empty." />
+          ) : (
+            <div className="mt-5 space-y-5">
+              {cartItems.map((item) => {
+                const variants = item.variants ?? [];
+                const colors = getColors(variants);
+                const sizes = getSizes(variants, item.color);
 
-                {/* Product Information */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold">{item.name}</p>
+                return (
+                  <ItemCard
+                    key={`${item.id}-${item.size}-${item.color}`}
+                    image={item.image}
+                    name={item.name}
+                    price={item.price}
+                    color={item.color}
+                    size={item.size}
+                    colors={colors}
+                    sizes={sizes}
+                    quantity={item.quantity}
+                    stock={item.stock}
+                    onColorChange={(newColor) => {
+                      const newSizes = getSizes(variants, newColor);
+                      const newSize = newSizes.includes(item.size)
+                        ? item.size
+                        : newSizes[0];
 
-                    {/* Remove Product */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        removeFromCart(item.id, item.color, item.size)
-                      }
-                      aria-label={`Remove ${item.name}`}
-                      title="Remove item"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-50 hover:text-red-600"
-                    >
-                      <span className="text-xl leading-none">×</span>
-                    </button>
-                  </div>
-
-                  <p className="mt-1 text-gray-500">Color: {item.color}</p>
-                  <p className="text-gray-500">Size: {item.size}</p>
-
-                  <p className="mt-1 font-semibold">
-                    ${(item.price * item.quantity).toFixed(2)}
-                  </p>
-
-                  {/* Stock Information */}
-                  <p className="mt-1 text-xs text-gray-500">
-                    {item.stock !== undefined
-                      ? `${item.stock} available`
-                      : "Stock availability pending"}
-                  </p>
-
-                  {/* Quantity Controls */}
-                  <div className="mt-3 flex w-fit items-center rounded-full border border-gray-200">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateQuantity(
+                      if (newSize) {
+                        changeCartVariant(
                           item.id,
                           item.color,
                           item.size,
-                          item.quantity - 1,
-                        )
+                          newColor,
+                          newSize,
+                        );
                       }
-                      disabled={item.quantity <= 1}
-                      aria-label="Decrease quantity"
-                      className="px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-30"
-                    >
-                      −
-                    </button>
-
-                    <span className="min-w-8 text-center font-medium">
-                      {item.quantity}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateQuantity(
-                          item.id,
-                          item.color,
-                          item.size,
-                          item.quantity + 1,
-                        )
-                      }
-                      disabled={
-                        item.stock !== undefined && item.quantity >= item.stock
-                      }
-                      aria-label="Increase quantity"
-                      className="px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-30"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                    }}
+                    onSizeChange={(newSize) =>
+                      changeCartVariant(
+                        item.id,
+                        item.color,
+                        item.size,
+                        item.color,
+                        newSize,
+                      )
+                    }
+                    onDecrease={() =>
+                      updateQuantity(
+                        item.id,
+                        item.color,
+                        item.size,
+                        item.quantity - 1,
+                      )
+                    }
+                    onIncrease={() =>
+                      updateQuantity(
+                        item.id,
+                        item.color,
+                        item.size,
+                        item.quantity + 1,
+                      )
+                    }
+                    headerAction={
+                      <button
+                        type="button"
+                        onClick={() =>
+                          removeFromCart(item.id, item.color, item.size)
+                        }
+                        aria-label={`Remove ${item.name}`}
+                        title="Remove item"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                      >
+                        <span className="text-xl leading-none">×</span>
+                      </button>
+                    }
+                  />
+                );
+              })}
+            </div>
+          )}
 
           {/* Price Summary */}
           <div className="mt-6 space-y-4 border-t border-gray-200 pt-5">

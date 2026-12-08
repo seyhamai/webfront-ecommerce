@@ -10,7 +10,8 @@ import {
   RiSearch2Line,
 } from "react-icons/ri";
 import { FiShoppingCart } from "react-icons/fi";
-import { headerMenu } from "@/mocks/homepage";
+import { getCategories } from "@/services/category.service";
+import type { Category } from "@/types/catalog";
 import { useCart } from "@/context/CartContext";
 import SideDrawer from "@/components/ui/SideDrawer";
 
@@ -19,6 +20,8 @@ export default function Navbar() {
   const [shopOpen, setShopOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
 
   const { cartCount, openCart } = useCart();
 
@@ -42,9 +45,23 @@ export default function Navbar() {
     setIsMounted(true);
   }, []);
 
+  useEffect(() => {
+    async function fetchCategories() {
+      try {
+        const data = await getCategories();
+        setCategories(data);
+      } catch (error) {
+        console.error(" fail to load categories", error);
+      } finally {
+        setCategoriesLoading(false);
+      }
+    }
+    fetchCategories();
+  }, []);
+
   return (
     <header className="relative z-50 border-b border-gray-100 bg-white">
-      <nav className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-4 sm:px-8 lg:justify-start lg:gap-6 lg:px-20">
+      <nav className="mx-auto grid max-w-[1440px] grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-4 sm:px-8 lg:grid-cols-[2fr_1fr] lg:gap-3 lg:px-20">
         {/* Mobile menu button */}
         <button
           type="button"
@@ -59,123 +76,128 @@ export default function Navbar() {
           {mobileOpen ? <RiCloseLine /> : <RiMenuLine />}
         </button>
 
-        {/* Logo */}
-        <Link
-          href="/"
-          className="shrink-0 text-xl font-black tracking-tight text-black sm:text-2xl lg:text-3xl"
-        >
-          SSTORE.CO
-        </Link>
+        <div className="flex min-w-0 items-center gap-9  lg:col-span-1 lg:flex lg:justify-evenly">
+          {/* Logo */}
+          <Link
+            href="/"
+            className="shrink-0 text-xl font-black tracking-tight text-black sm:text-2xl lg:text-3xl"
+          >
+            SSTORE.CO
+          </Link>
 
-        {/* Desktop menu */}
-        <div className="hidden shrink-0 items-center gap-5 text-sm text-black lg:flex">
-          {headerMenu.map((item) => (
+          {/* Desktop menu */}
+          <div className="hidden shrink-0 items-center gap-5 text-sm text-black lg:flex">
             <div
-              key={item.label}
               className="relative"
-              onMouseEnter={() => {
-                if (item.children) setShopOpen(true);
-              }}
-              onMouseLeave={() => {
-                if (item.children) setShopOpen(false);
-              }}
+              onMouseEnter={() => setShopOpen(true)}
+              onMouseLeave={() => setShopOpen(false)}
             >
-              {item.children ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setShopOpen(!shopOpen)}
-                    className="flex items-center gap-1 py-2"
-                    aria-expanded={shopOpen}
-                  >
-                    {item.label}
-                    <RiArrowDownSLine
-                      className={`text-lg transition-transform ${
-                        shopOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
+              <button
+                type="button"
+                onClick={() => setShopOpen(!shopOpen)}
+                className="flex items-center gap-1 py-2"
+                aria-expanded={shopOpen}
+              >
+                Shop
+                <RiArrowDownSLine
+                  className={`text-lg transition-transform ${
+                    shopOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
 
-                  {shopOpen && (
-                    <div className="absolute left-0 top-full min-w-52 rounded-xl border border-gray-100 bg-white p-2 shadow-lg">
-                      {item.children.map((child) => (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          onClick={() => setShopOpen(false)}
-                          className="block rounded-lg px-4 py-3 hover:bg-gray-100"
-                        >
-                          {child.label}
-                        </Link>
-                      ))}
+              {shopOpen && (
+                <div className="absolute left-0 top-full z-50 min-w-52 rounded-xl border border-gray-100 bg-white p-2 shadow-lg">
+                  <Link
+                    href="/category/all"
+                    onClick={() => setShopOpen(false)}
+                    className="block rounded-lg px-4 py-3 font-medium hover:bg-gray-100"
+                  >
+                    All Products
+                  </Link>
+
+                  {categories.map((category) => (
+                    <div key={category.id}>
+                      <Link
+                        href={`/category/${category.slug}`}
+                        onClick={() => setShopOpen(false)}
+                        className="block rounded-lg px-4 py-3 font-medium hover:bg-gray-100"
+                      >
+                        {category.name}
+                      </Link>
                     </div>
-                  )}
-                </>
-              ) : (
-                <Link
-                  href={item.href}
-                  className="block py-2 hover:text-gray-500"
-                >
-                  {item.label}
-                </Link>
+                  ))}
+                </div>
               )}
             </div>
-          ))}
+
+            <Link
+              href="/products?sale=true"
+              className="py-2 hover:text-gray-500"
+            >
+              On Sale
+            </Link>
+
+            <Link href="/new-arrivals" className="py-2 hover:text-gray-500">
+              New Arrivals
+            </Link>
+          </div>
         </div>
-
         {/* Desktop search */}
-        <form
-          onSubmit={handleSearch}
-          className="hidden min-w-0 flex-1 items-center rounded-full bg-[#f0f0f0] px-4 py-3 lg:flex"
-        >
-          <RiSearch2Line className="mr-3 shrink-0 text-xl text-gray-500" />
-
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search products..."
-            aria-label="Search products"
-            className="w-full min-w-0 bg-transparent text-sm text-black outline-none placeholder:text-gray-400"
-          />
-        </form>
-
-        {/* Right side actions */}
-        <div className="ml-auto flex shrink-0 items-center gap-3 text-xl text-black sm:gap-4 lg:ml-0">
-          {/* Mobile search icon */}
-          <button
-            type="button"
-            onClick={() => {
-              setMobileSearchOpen(!mobileSearchOpen);
-              setMobileOpen(false);
-            }}
-            className="text-xl lg:hidden"
-            aria-label="Search products"
-            aria-expanded={mobileSearchOpen}
+        <div className="flex lg:gap-2 lg:justify-evenly">
+          <form
+            onSubmit={handleSearch}
+            className="hidden min-w-0 items-center rounded-full bg-[#f0f0f0] px-2 py-3 lg:flex"
           >
-            {mobileSearchOpen ? <RiCloseLine /> : <RiSearch2Line />}
-          </button>
+            <RiSearch2Line className="mr-3 shrink-0 text-xl text-gray-500" />
 
-          {/* Cart */}
-          <button
-            type="button"
-            onClick={openCart}
-            aria-label="Open cart"
-            className="relative"
-          >
-            <FiShoppingCart className="text-2xl" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search products..."
+              aria-label="Search products"
+              className="w-full min-w-0 bg-transparent text-sm text-black outline-none placeholder:text-gray-400"
+            />
+          </form>
 
-            {isMounted && cartCount > 0 && (
-              <span className="absolute -right-2 -top-2 rounded-full bg-black px-1.5 text-xs text-white">
-                {cartCount}
-              </span>
-            )}
-          </button>
+          {/* Right side actions */}
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-3 text-xl text-black sm:gap-4 lg:ml-0">
+            {/* Mobile search icon */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSearchOpen(!mobileSearchOpen);
+                setMobileOpen(false);
+              }}
+              className="text-xl lg:hidden"
+              aria-label="Search products"
+              aria-expanded={mobileSearchOpen}
+            >
+              {mobileSearchOpen ? <RiCloseLine /> : <RiSearch2Line />}
+            </button>
 
-          {/* Account */}
-          <Link href="/login" aria-label="Account">
-            <RiAccountCircleLine />
-          </Link>
+            {/* Cart */}
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label="Open cart"
+              className="relative"
+            >
+              <FiShoppingCart className="text-2xl" />
+
+              {isMounted && cartCount > 0 && (
+                <span className="absolute -right-2 -top-2 rounded-full bg-black px-1.5 text-xs text-white">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+
+            {/* Account */}
+            <Link href="/login" aria-label="Account">
+              <RiAccountCircleLine />
+            </Link>
+          </div>
         </div>
       </nav>
 
@@ -211,7 +233,6 @@ export default function Navbar() {
         />
       )}
 
-      {/* Mobile slide-in menu */}
       <SideDrawer
         open={mobileOpen}
         onClose={closeMobileMenu}
@@ -221,49 +242,63 @@ export default function Navbar() {
         <div className="flex h-full flex-col justify-between px-5 py-6">
           {/* Navigation */}
           <div className="space-y-2">
-            {headerMenu.map((item) => (
-              <div key={item.label} className="border-b border-gray-100">
-                {item.children ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setShopOpen(!shopOpen)}
-                      className="flex w-full items-center justify-between py-4 text-base font-medium"
-                    >
-                      {item.label}
-                      <RiArrowDownSLine
-                        className={`text-xl transition-transform ${
-                          shopOpen ? "rotate-180" : ""
-                        }`}
-                      />
-                    </button>
+            <div className="border-b border-gray-100">
+              <button
+                type="button"
+                onClick={() => setShopOpen(!shopOpen)}
+                className="flex w-full items-center justify-between py-4 text-base font-medium"
+                aria-expanded={shopOpen}
+              >
+                Shop
+                <RiArrowDownSLine
+                  className={`text-xl transition-transform ${
+                    shopOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
 
-                    {shopOpen && (
-                      <div className="space-y-1 pb-4 pl-4">
-                        {item.children.map((child) => (
-                          <Link
-                            key={child.href}
-                            href={child.href}
-                            onClick={closeMobileMenu}
-                            className="block py-3 text-sm text-gray-500"
-                          >
-                            {child.label}
-                          </Link>
-                        ))}
+              {shopOpen && (
+                <div className="space-y-1 pb-4 pl-4">
+                  {categoriesLoading ? (
+                    <p className="py-3 text-sm text-gray-400">
+                      Loading categories...
+                    </p>
+                  ) : categories.length > 0 ? (
+                    categories.map((category) => (
+                      <div key={category.id}>
+                        <Link
+                          href={`/category/${category.slug}`}
+                          onClick={closeMobileMenu}
+                          className="block py-3 text-sm font-medium text-black"
+                        >
+                          {category.name}
+                        </Link>
                       </div>
-                    )}
-                  </>
-                ) : (
-                  <Link
-                    href={item.href}
-                    onClick={closeMobileMenu}
-                    className="block py-4 text-base font-medium"
-                  >
-                    {item.label}
-                  </Link>
-                )}
-              </div>
-            ))}
+                    ))
+                  ) : (
+                    <p className="py-3 text-sm text-gray-400">
+                      No categories found.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <Link
+              href="/products?sale=true"
+              onClick={closeMobileMenu}
+              className="block border-b border-gray-100 py-4 text-base font-medium"
+            >
+              On Sale
+            </Link>
+
+            <Link
+              href="/new-arrivals"
+              onClick={closeMobileMenu}
+              className="block border-b border-gray-100 py-4 text-base font-medium"
+            >
+              New Arrivals
+            </Link>
           </div>
 
           {/* Bottom links */}

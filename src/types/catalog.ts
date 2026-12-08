@@ -1,12 +1,3 @@
-export type Banner = {
-  id: number;
-  subtitle: string;
-  title: string;
-  description: string;
-  buttonText: string;
-  image: string;
-};
-
 export type Product = {
   id: number;
   name: string;
@@ -16,8 +7,6 @@ export type Product = {
   originalPrice?: number;
   discount?: number;
   stock: number;
-
-  // Optional product details from API
   slug?: string;
   sku?: string;
   isFeatured?: boolean;
@@ -51,9 +40,14 @@ export type ProductVariant = {
 
 export type Category = {
   id: number;
+  parent_id: number | null;
   name: string;
-  slug?: string;
-  image?: string;
+  slug: string;
+  description: string | null;
+  image: string | null;
+  image_url: string | null;
+  is_active: boolean;
+  children: Category[];
 };
 
 export type ProductData = {

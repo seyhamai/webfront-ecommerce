@@ -1,5 +1,5 @@
 import { customerReviews } from "@/mocks/reviews";
-import HorizontalScroll from "@/components/ui/HorizontalScroll";
+import Slider from "../ui/Slider";
 
 export default function CustomerReviews() {
   return (
@@ -8,7 +8,7 @@ export default function CustomerReviews() {
         Our Happy Customers
       </h2>
 
-      <HorizontalScroll showArrows>
+      <Slider showArrows>
         {customerReviews.map((review) => (
           <article
             key={review.id}
@@ -36,7 +36,7 @@ export default function CustomerReviews() {
             </p>
           </article>
         ))}
-      </HorizontalScroll>
+      </Slider>
     </section>
   );
 }

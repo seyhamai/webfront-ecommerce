@@ -15,7 +15,7 @@ export default function CategoryHeader({ category }: CategoryHeaderProps) {
         <span className="text-black">{category}</span>
       </div>
 
-      <h1 className="mb-8 text-3xl font-black sm:text-4xl">{category}</h1>
+      <h1 className="mb-5 text-3xl font-black sm:text-4xl">{category}</h1>
     </>
   );
 }

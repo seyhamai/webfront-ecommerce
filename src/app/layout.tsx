@@ -40,7 +40,6 @@ export default function RootLayout({ children }: RootLayoutProps) {
               <SiteLayout>{children}</SiteLayout>
             </Suspense>
 
-            {/* Cart drawers remain available */}
             <CartDrawer />
             <AddToCartPreviewDrawer />
           </WishlistProvider>

@@ -5,58 +5,65 @@ import { useState, type ReactNode } from "react";
 export interface TabItem {
   label: string;
   content: ReactNode;
+  icon?: ReactNode;
+  count?: number;
 }
 
 interface TabsProps {
   tabs: TabItem[];
   defaultTab?: string;
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
   className?: string;
 }
 
-export default function Tabs({ tabs, defaultTab, className = "" }: TabsProps) {
-  const [activeTab, setActiveTab] = useState(
+export default function Tabs({
+  tabs,
+  defaultTab,
+  activeTab,
+  onTabChange,
+  className = "",
+}: TabsProps) {
+  const [selectedTab, setSelectedTab] = useState(
     defaultTab ?? tabs[0]?.label ?? "",
   );
 
-  const activeContent = tabs.find((tab) => tab.label === activeTab)?.content;
+  const currentTab = activeTab ?? selectedTab;
+
+  function handleTabChange(tab: string) {
+    setSelectedTab(tab);
+    onTabChange?.(tab);
+  }
+
+  const activeContent = tabs.find((tab) => tab.label === currentTab)?.content;
 
   return (
-    <section className={`w-full ${className}`}>
-      <div role="tablist" className="grid grid-cols-3 border-b border-gray-200">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.label;
-          const tabId = `tab-${tab.label
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")}`;
-
-          return (
-            <button
-              key={tab.label}
-              id={tabId}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`${tabId}-panel`}
-              onClick={() => setActiveTab(tab.label)}
-              className={`border-b-2 px-2 py-4 text-center text-sm transition-colors sm:text-base ${
-                isActive
-                  ? "border-black font-semibold text-black"
-                  : "border-transparent text-gray-500 hover:text-black"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
+    <div className={`flex min-h-0 flex-col ${className}`}>
       <div
-        id={`tab-${activeTab.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-panel`}
-        role="tabpanel"
-        className="min-h-40 py-6"
+        className="grid shrink-0 border-b border-gray-200"
+        style={{
+          gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+        }}
       >
-        {activeContent}
+        {tabs.map((tab) => (
+          <button
+            key={tab.label}
+            type="button"
+            onClick={() => handleTabChange(tab.label)}
+            className={`flex items-center justify-center gap-2 border-b-2 py-4 text-sm font-semibold transition-colors ${
+              currentTab === tab.label
+                ? "border-black text-black"
+                : "border-transparent text-gray-400"
+            }`}
+          >
+            {tab.icon}
+            {tab.label}
+            {tab.count !== undefined && ` (${tab.count})`}
+          </button>
+        ))}
       </div>
-    </section>
+
+      <div className="min-h-0 flex-1">{activeContent}</div>
+    </div>
   );
 }

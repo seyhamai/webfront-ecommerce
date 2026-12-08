@@ -1,9 +1,9 @@
-import type { ShopProduct } from "@/mocks/products";
+import type { Product } from "@/types/catalog";
 import ProductCard from "./ProductCard";
-import HorizontalScroll from "@/components/ui/HorizontalScroll";
+import Slider from "@/components/ui/Slider";
 
 type ProductGridProps = {
-  products: ShopProduct[];
+  products: Product[];
   imageRatio?: "3/4" | "2/3";
 };
 
@@ -14,15 +14,15 @@ export default function ProductGrid({
   const displayProducts = products.slice(0, 8);
 
   return (
-    <HorizontalScroll>
+    <Slider showArrows={false}>
       {displayProducts.map((product) => (
         <div
           key={product.id}
           className="w-[165px] shrink-0 snap-start sm:w-[210px] lg:w-[260px]"
         >
-          <ProductCard product={product} imageRatio={imageRatio} />
+          <ProductCard product={product} />
         </div>
       ))}
-    </HorizontalScroll>
+    </Slider>
   );
 }

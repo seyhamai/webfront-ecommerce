@@ -131,10 +131,7 @@ export default function Navbar() {
               )}
             </div>
 
-            <Link
-              href="/products?sale=true"
-              className="py-2 hover:text-gray-500"
-            >
+            <Link href="/on-sale" className="py-2 hover:text-gray-500">
               On Sale
             </Link>
 
@@ -285,7 +282,7 @@ export default function Navbar() {
             </div>
 
             <Link
-              href="/products?sale=true"
+              href="/on-sale"
               onClick={closeMobileMenu}
               className="block border-b border-gray-100 py-4 text-base font-medium"
             >

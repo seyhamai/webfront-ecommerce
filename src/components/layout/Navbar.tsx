@@ -14,6 +14,7 @@ import { getCategories } from "@/services/category.service";
 import type { Category } from "@/types/catalog";
 import { useCart } from "@/context/CartContext";
 import SideDrawer from "@/components/ui/SideDrawer";
+import ModalX from "../ui/ModalX";
 
 export default function Navbar() {
   const [search, setSearch] = useState("");
@@ -22,7 +23,7 @@ export default function Navbar() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
-
+  const [loginOpen, setLoginOpen] = useState(false);
   const { cartCount, openCart } = useCart();
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
@@ -144,9 +145,9 @@ export default function Navbar() {
         <div className="flex lg:gap-2 lg:justify-evenly">
           <form
             onSubmit={handleSearch}
-            className="hidden min-w-0 items-center rounded-full bg-[#f0f0f0] px-2 py-3 lg:flex"
+            className="hidden shadow-sm min-w-0 items-center rounded-xl bg-white px-2 py-3 lg:flex"
           >
-            <RiSearch2Line className="mr-3 shrink-0 text-xl text-gray-500" />
+            <RiSearch2Line className="mr-3 shrink-0 text-xl text-gray-600" />
 
             <input
               type="search"
@@ -154,7 +155,7 @@ export default function Navbar() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search products..."
               aria-label="Search products"
-              className="w-full min-w-0 bg-transparent text-sm text-black outline-none placeholder:text-gray-400"
+              className="w-full min-w-0 bg-transparent text-sm text-black outline-none placeholder:text-gray-500"
             />
           </form>
 
@@ -190,10 +191,13 @@ export default function Navbar() {
               )}
             </button>
 
-            {/* Account */}
-            <Link href="/login" aria-label="Account">
-              <RiAccountCircleLine />
-            </Link>
+            <button
+              type="button"
+              aria-label="Account"
+              onClick={() => setLoginOpen(true)}
+            >
+              <RiAccountCircleLine className="h-7 w-7" />
+            </button>
           </div>
         </div>
       </nav>
@@ -205,7 +209,7 @@ export default function Navbar() {
             onSubmit={handleSearch}
             className="flex items-center rounded-full bg-[#f0f0f0] px-4 py-3"
           >
-            <RiSearch2Line className="mr-3 shrink-0 text-xl text-gray-500" />
+            <RiSearch2Line className="mr-3 shrink-0 text-xl text-gray-600" />
 
             <input
               type="search"
@@ -300,14 +304,17 @@ export default function Navbar() {
 
           {/* Bottom links */}
           <div className="border-t border-gray-100 pt-5">
-            <Link
-              href="/login"
-              onClick={closeMobileMenu}
-              className="flex items-center gap-3 py-3 text-sm"
+            <button
+              type="button"
+              onClick={() => {
+                closeMobileMenu();
+                setLoginOpen(true);
+              }}
+              className="flex w-full items-center gap-3 py-3 text-sm text-left"
             >
               <RiAccountCircleLine className="text-xl" />
               My Account
-            </Link>
+            </button>
 
             <Link
               href="/cart"
@@ -320,6 +327,49 @@ export default function Navbar() {
           </div>
         </div>
       </SideDrawer>
+      <ModalX
+        open={loginOpen}
+        onOpenChange={setLoginOpen}
+        title="Welcome Back"
+        description="Login to your SSTORE account."
+        className="max-w-6xl p-5"
+      >
+        <div className="grid gap-6 md:grid-cols-1">
+          {/* Login Form */}
+          <div className="space-y-5">
+            <div>
+              <label className="mb-1 block text-sm font-medium">
+                Email Address
+              </label>
+              <input
+                type="email"
+                placeholder="Enter your email"
+                className="w-full rounded-lg border px-4 py-3 text-sm outline-none focus:border-black"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">Password</label>
+              <input
+                type="password"
+                placeholder="Enter your password"
+                className="w-full rounded-lg border px-4 py-3 text-sm outline-none focus:border-black"
+              />
+            </div>
+
+            <button className="w-full rounded-full bg-black py-3 text-sm font-medium text-white hover:bg-gray-800">
+              Login
+            </button>
+
+            <p className="text-center text-sm text-gray-500">
+              Don't have an account?{" "}
+              <a href="/register" className="font-medium text-black underline">
+                Register
+              </a>
+            </p>
+          </div>
+        </div>
+      </ModalX>
     </header>
   );
 }

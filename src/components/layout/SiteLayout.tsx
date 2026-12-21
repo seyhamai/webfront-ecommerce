@@ -11,9 +11,10 @@ export default function SiteLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isCheckoutPage = pathname === "/checkout";
 
-  if (isCheckoutPage) {
+  const isStandalonePage = pathname === "/checkout" || pathname === "/register";
+
+  if (isStandalonePage) {
     return <main className="min-h-screen">{children}</main>;
   }
 

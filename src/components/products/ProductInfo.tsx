@@ -35,17 +35,15 @@ export default function ProductInfo({
     .map((item) => item.trim())
     .filter(Boolean);
 
+  // Check which options this product actually has
+  const hasColor = colorOptions.length > 0;
+  const hasSize = sizes.length > 0;
+
   const [selectedColor, setSelectedColor] = useState(colorOptions[0] ?? "");
   const [selectedSize, setSelectedSize] = useState(sizes[0] ?? "");
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
-  // Find the selected color + size variant
-  const selectedVariant = variants.find(
-    (variant) =>
-      variant.color?.name === selectedColor &&
-      variant.size?.name === selectedSize,
-  );
   // Get available sizes for the selected color
   const availableSizes = useMemo(
     () => [
@@ -53,27 +51,35 @@ export default function ProductInfo({
         variants
           .filter(
             (variant) =>
-              variant.color?.name === selectedColor &&
+              (!hasColor || variant.color?.name === selectedColor) &&
               variant.stock_quantity > 0 &&
               variant.size?.name,
           )
           .map((variant) => variant.size!.name),
       ),
     ],
-    [variants, selectedColor],
+    [variants, selectedColor, hasColor],
   );
 
-  // Use stock from the selected variant
+  // Find the matching variant.
+  // Color and size are only required when the product has those options.
+  const selectedVariant = variants.find(
+    (variant) =>
+      (!hasColor || variant.color?.name === selectedColor) &&
+      (!hasSize || variant.size?.name === selectedSize),
+  );
+
   const variantStock = selectedVariant?.stock_quantity ?? 0;
   const outOfStock = !selectedVariant || variantStock <= 0;
 
+  // Reset quantity and update size when color changes
   useEffect(() => {
     setQuantity(1);
 
-    if (!availableSizes.includes(selectedSize)) {
+    if (hasSize && !availableSizes.includes(selectedSize)) {
       setSelectedSize(availableSizes[0] ?? "");
     }
-  }, [selectedColor, availableSizes]);
+  }, [selectedColor, availableSizes, hasSize, selectedSize]);
 
   const handleAddToCart = () => {
     if (!selectedVariant || outOfStock || quantity > variantStock) return;
@@ -122,70 +128,74 @@ export default function ProductInfo({
       </div>
 
       {/* Select Color */}
-      <div>
-        <p className="mb-3 text-sm font-medium">Select Color</p>
+      {hasColor && (
+        <div>
+          <p className="mb-3 text-sm font-medium">Select Color</p>
 
-        <div className="flex flex-wrap gap-4">
-          {colorOptions.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setSelectedColor(item)}
-              aria-label={`Select ${item}`}
-              aria-pressed={selectedColor === item}
-              className="flex flex-col items-center gap-2"
-            >
-              <span
-                className={`h-9 w-9 rounded-full border-2 ${
-                  selectedColor === item
-                    ? "border-black ring-2 ring-gray-300 ring-offset-2"
-                    : "border-gray-300"
-                }`}
-                style={{ backgroundColor: item.toLowerCase() }}
-              />
-
-              <span
-                className={`text-xs ${
-                  selectedColor === item
-                    ? "font-semibold text-black"
-                    : "text-gray-500"
-                }`}
+          <div className="flex flex-wrap gap-4">
+            {colorOptions.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setSelectedColor(item)}
+                aria-label={`Select ${item}`}
+                aria-pressed={selectedColor === item}
+                className="flex flex-col items-center gap-2"
               >
-                {item}
-              </span>
-            </button>
-          ))}
+                <span
+                  className={`h-9 w-9 rounded-full border-2 ${
+                    selectedColor === item
+                      ? "border-black ring-2 ring-gray-300 ring-offset-2"
+                      : "border-gray-300"
+                  }`}
+                  style={{ backgroundColor: item.toLowerCase() }}
+                />
+
+                <span
+                  className={`text-xs ${
+                    selectedColor === item
+                      ? "font-semibold text-black"
+                      : "text-gray-500"
+                  }`}
+                >
+                  {item}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Select Size */}
-      <div>
-        <p className="mb-3 text-sm font-medium">Choose Size</p>
+      {hasSize && (
+        <div>
+          <p className="mb-3 text-sm font-medium">Choose Size</p>
 
-        <div className="flex flex-wrap gap-2">
-          {availableSizes.length > 0 ? (
-            availableSizes.map((size) => (
-              <button
-                key={size}
-                type="button"
-                onClick={() => setSelectedSize(size)}
-                aria-pressed={selectedSize === size}
-                className={`rounded-full px-4 py-2 text-sm ${
-                  selectedSize === size
-                    ? "bg-black text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
-              >
-                {size}
-              </button>
-            ))
-          ) : (
-            <p className="text-sm text-red-500">
-              No sizes available for this color.
-            </p>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {availableSizes.length > 0 ? (
+              availableSizes.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => setSelectedSize(size)}
+                  aria-pressed={selectedSize === size}
+                  className={`rounded-full px-4 py-2 text-sm ${
+                    selectedSize === size
+                      ? "bg-black text-white"
+                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  }`}
+                >
+                  {size}
+                </button>
+              ))
+            ) : (
+              <p className="text-sm text-red-500">
+                No sizes available for this color.
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Variant Stock */}
       <div>

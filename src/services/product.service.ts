@@ -69,11 +69,11 @@ export async function getProductsByCategory(
 export async function getNewArrivals(): Promise<Product[]> {
   const products = await getProducts();
 
-  return [...products].sort((a, b) => b.id - a.id).slice(0, 4);
+  return [...products].sort((a, b) => b.id - a.id).slice(0, 8);
 }
 
 export async function getTopSelling(): Promise<Product[]> {
   const products = await getProducts();
 
-  return [...products].sort((a, b) => b.stock - a.stock).slice(0, 4);
+  return [...products].sort((a, b) => b.stock - a.stock).slice(0, 8);
 }

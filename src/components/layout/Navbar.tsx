@@ -4,27 +4,22 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   RiAccountCircleLine,
-  RiArrowDownSLine,
   RiMenuLine,
   RiCloseLine,
   RiSearch2Line,
 } from "react-icons/ri";
 import { FiShoppingCart } from "react-icons/fi";
-import { getCategories } from "@/services/category.service";
-import type { Category } from "@/types/catalog";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
+import LoginFormModal from "@/components/auth/LoginFormModal";
 import SideDrawer from "@/components/ui/SideDrawer";
-import ModalX from "../ui/ModalX";
 
 export default function Navbar() {
   const [search, setSearch] = useState("");
-  const [shopOpen, setShopOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [loginOpen, setLoginOpen] = useState(false);
   const { cartCount, openCart } = useCart();
+  const { isAuthenticated, logout, openLoginModal } = useAuth();
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,7 +33,6 @@ export default function Navbar() {
 
   const closeMobileMenu = () => {
     setMobileOpen(false);
-    setShopOpen(false);
   };
   const [isMounted, setIsMounted] = useState(false);
 
@@ -46,22 +40,8 @@ export default function Navbar() {
     setIsMounted(true);
   }, []);
 
-  useEffect(() => {
-    async function fetchCategories() {
-      try {
-        const data = await getCategories();
-        setCategories(data);
-      } catch (error) {
-        console.error(" fail to load categories", error);
-      } finally {
-        setCategoriesLoading(false);
-      }
-    }
-    fetchCategories();
-  }, []);
-
   return (
-    <header className="relative z-50 border-b border-gray-100 bg-white">
+    <header className="sticky top-0 z-70 border-b border-gray-100 bg-white">
       <nav className="mx-auto grid max-w-[1440px] grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-4 sm:px-8 lg:grid-cols-[2fr_1fr] lg:gap-3 lg:px-20">
         {/* Mobile menu button */}
         <button
@@ -88,49 +68,9 @@ export default function Navbar() {
 
           {/* Desktop menu */}
           <div className="hidden shrink-0 items-center gap-5 text-sm text-black lg:flex">
-            <div
-              className="relative"
-              onMouseEnter={() => setShopOpen(true)}
-              onMouseLeave={() => setShopOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => setShopOpen(!shopOpen)}
-                className="flex items-center gap-1 py-2"
-                aria-expanded={shopOpen}
-              >
-                Shop
-                <RiArrowDownSLine
-                  className={`text-lg transition-transform ${
-                    shopOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {shopOpen && (
-                <div className="absolute left-0 top-full z-50 min-w-52 rounded-xl border border-gray-100 bg-white p-2 shadow-lg">
-                  <Link
-                    href="/category/all"
-                    onClick={() => setShopOpen(false)}
-                    className="block rounded-lg px-4 py-3 font-medium hover:bg-gray-100"
-                  >
-                    All Products
-                  </Link>
-
-                  {categories.map((category) => (
-                    <div key={category.id}>
-                      <Link
-                        href={`/category/${category.slug}`}
-                        onClick={() => setShopOpen(false)}
-                        className="block rounded-lg px-4 py-3 font-medium hover:bg-gray-100"
-                      >
-                        {category.name}
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <Link href="/category" className="py-2 hover:text-gray-500">
+              Shop
+            </Link>
 
             <Link href="/on-sale" className="py-2 hover:text-gray-500">
               On Sale
@@ -191,13 +131,58 @@ export default function Navbar() {
               )}
             </button>
 
-            <button
-              type="button"
-              aria-label="Account"
-              onClick={() => setLoginOpen(true)}
-            >
-              <RiAccountCircleLine className="h-7 w-7" />
-            </button>
+            {isAuthenticated ? (
+              <details className="relative">
+                <summary
+                  aria-label="Account menu"
+                  className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+                >
+                  <RiAccountCircleLine className="h-7 w-7" />
+                </summary>
+
+                <div className="absolute -right-25 top-10 z-50 w-50 rounded-lg border border-gray-100 bg-white py-2 shadow-lg ">
+                  <Link
+                    href="/account"
+                    className="block px-4 py-2 text-sm hover:bg-gray-50"
+                  >
+                    My Account
+                  </Link>
+                  <Link
+                    href="/shop"
+                    className="block px-4 py-2 text-sm hover:bg-gray-50"
+                  >
+                    My Shop
+                  </Link>
+                  <Link
+                    href="/settings"
+                    className="block px-4 py-2 text-sm hover:bg-gray-50"
+                  >
+                    Setting
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await logout();
+                      } catch (error) {
+                        console.error("Logout failed:", error);
+                      }
+                    }}
+                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                  >
+                    Logout
+                  </button>
+                </div>
+              </details>
+            ) : (
+              <button
+                type="button"
+                aria-label="Account"
+                onClick={openLoginModal}
+              >
+                <RiAccountCircleLine className="h-7 w-7" />
+              </button>
+            )}
           </div>
         </div>
       </nav>
@@ -243,47 +228,13 @@ export default function Navbar() {
         <div className="flex h-full flex-col justify-between px-5 py-6">
           {/* Navigation */}
           <div className="space-y-2">
-            <div className="border-b border-gray-100">
-              <button
-                type="button"
-                onClick={() => setShopOpen(!shopOpen)}
-                className="flex w-full items-center justify-between py-4 text-base font-medium"
-                aria-expanded={shopOpen}
-              >
-                Shop
-                <RiArrowDownSLine
-                  className={`text-xl transition-transform ${
-                    shopOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {shopOpen && (
-                <div className="space-y-1 pb-4 pl-4">
-                  {categoriesLoading ? (
-                    <p className="py-3 text-sm text-gray-400">
-                      Loading categories...
-                    </p>
-                  ) : categories.length > 0 ? (
-                    categories.map((category) => (
-                      <div key={category.id}>
-                        <Link
-                          href={`/category/${category.slug}`}
-                          onClick={closeMobileMenu}
-                          className="block py-3 text-sm font-medium text-black"
-                        >
-                          {category.name}
-                        </Link>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="py-3 text-sm text-gray-400">
-                      No categories found.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
+            <Link
+              href="/category"
+              onClick={closeMobileMenu}
+              className="block border-b border-gray-100 py-4 text-base font-medium"
+            >
+              Shop
+            </Link>
 
             <Link
               href="/on-sale"
@@ -308,7 +259,7 @@ export default function Navbar() {
               type="button"
               onClick={() => {
                 closeMobileMenu();
-                setLoginOpen(true);
+                openLoginModal();
               }}
               className="flex w-full items-center gap-3 py-3 text-sm text-left"
             >
@@ -327,49 +278,7 @@ export default function Navbar() {
           </div>
         </div>
       </SideDrawer>
-      <ModalX
-        open={loginOpen}
-        onOpenChange={setLoginOpen}
-        title="Welcome Back"
-        description="Login to your SSTORE account."
-        className="max-w-6xl p-5"
-      >
-        <div className="grid gap-6 md:grid-cols-1">
-          {/* Login Form */}
-          <div className="space-y-5">
-            <div>
-              <label className="mb-1 block text-sm font-medium">
-                Email Address
-              </label>
-              <input
-                type="email"
-                placeholder="Enter your email"
-                className="w-full rounded-lg border px-4 py-3 text-sm outline-none focus:border-black"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium">Password</label>
-              <input
-                type="password"
-                placeholder="Enter your password"
-                className="w-full rounded-lg border px-4 py-3 text-sm outline-none focus:border-black"
-              />
-            </div>
-
-            <button className="w-full rounded-full bg-black py-3 text-sm font-medium text-white hover:bg-gray-800">
-              Login
-            </button>
-
-            <p className="text-center text-sm text-gray-500">
-              Don't have an account?{" "}
-              <a href="/register" className="font-medium text-black underline">
-                Register
-              </a>
-            </p>
-          </div>
-        </div>
-      </ModalX>
+      <LoginFormModal />
     </header>
   );
 }

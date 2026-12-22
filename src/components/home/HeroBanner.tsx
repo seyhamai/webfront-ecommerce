@@ -84,7 +84,7 @@ export default function HeroBanner() {
 
   return (
     <section className="relative overflow-hidden bg-[#f2f0f1]">
-      <div className="relative mx-auto max-w-[1240px]">
+      <div className="relative mx-auto max-w-360">
         {/* Background image: large screens only */}
         <div
           key={slide.id}

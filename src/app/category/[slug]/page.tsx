@@ -30,9 +30,7 @@ export default async function CategoryPage({
   const products = await getProducts();
 
   if (slug === "all") {
-    return (
-      <CategoryContent category="All Products" initialProducts={products} />
-    );
+    return <CategoryContent category="Shop" initialProducts={products} />;
   }
 
   if (!Object.hasOwn(categories, slug)) {

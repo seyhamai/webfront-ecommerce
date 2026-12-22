@@ -22,7 +22,7 @@ export default async function Home() {
         imageRatio="3/4"
       />
 
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-10">
+      <div className="mx-auto max-w-310 px-5 sm:px-10">
         <hr className="border-gray-200" />
       </div>
 

@@ -12,7 +12,7 @@ export default function AuthLayout({
   children,
 }: AuthLayoutProps) {
   return (
-    <section className="flex min-h-[70vh] items-center justify-center px-4 py-12 sm:py-16">
+    <section className="flex min-h-[70vh] items-center justify-center px-4 py-6">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold tracking-tight text-black">

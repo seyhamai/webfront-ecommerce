@@ -1,15 +1,5 @@
-import CategoryContent from "./[slug]/categorypage";
-import { getProducts } from "@/services/product.service";
-import { getCategories } from "@/services/category.service";
-export default async function AllProductsPage() {
-  const [products, categoryTree] = await Promise.all([
-    getProducts(),
-    getCategories(),
-  ]);
+import { redirect } from "next/navigation";
 
-  <CategoryContent
-    category="All Products"
-    categories={categoryTree}
-    initialProducts={products}
-  />;
+export default function AllProductsPage() {
+  redirect("/category/all");
 }
